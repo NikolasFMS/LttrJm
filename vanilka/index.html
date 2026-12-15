@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Letter Jam (Букводжем) - Standalone Vanilla</title>
+  <meta name="description" content="Автономный компаньон настольной игры Букводжем на чистом HTML5, CSS3 и Vanilla JavaScript.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header: Logo acts as Reset Button, no language badge in header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <!-- Logo / Reset button -->
+        <button id="logo-reset-btn" class="logo-btn" title="Нажмите на логотип для сброса партии / Click to reset">
+          <div class="logo-badge">J</div>
+          <span id="app-header-title" class="logo-text">Букводжем</span>
+        </button>
+
+        <!-- Round & Clues Indicator during Table Play -->
+        <div id="header-hud" style="display: none; font-size: 0.75rem; font-weight: 700; gap: 8px; align-items: center;">
+          <span id="header-round-text" style="color: var(--text-muted);">Р 1</span>
+          <span style="color: var(--text-subtle);">·</span>
+          <span id="header-clues-text" style="color: var(--rose);">Ост: 6</span>
+        </div>
+
+        <!-- Header Actions: Rules, Settings, Theme -->
+        <div class="header-actions">
+          <button id="btn-open-rules" class="icon-btn" title="Правила игры" aria-label="Rules">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </button>
+          <button id="btn-open-settings" class="icon-btn" title="Улучшения и настройки" aria-label="Settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          </button>
+          <button id="btn-toggle-theme" class="icon-btn" title="Сменить тему" aria-label="Theme">
+            <svg id="theme-icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Screens Viewport -->
+    <main class="main-content">
+
+      <!-- SCREEN 1: Player Setup -->
+      <section id="screen-players" class="screen active">
+        <!-- Language Selector right at start -->
+        <div class="lang-select-banner">
+          <div style="font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+            <span style="color: var(--rose);">🌐</span>
+            <span id="lbl-select-lang">Язык партии:</span>
+          </div>
+          <div class="lang-toggle-group">
+            <button type="button" class="lang-toggle-btn active" data-lang="ru">Русский 🇷🇺</button>
+            <button type="button" class="lang-toggle-btn" data-lang="en">English 🇬🇧</button>
+          </div>
+        </div>
+
+        <h1 id="lbl-screen1-title" class="screen-title">Игроки за столом</h1>
+        <p id="lbl-screen1-subtitle" class="screen-subtitle">Добавьте от 2 до 6 игроков по часовой стрелке.</p>
+
+        <!-- Presets -->
+        <div class="presets-bar">
+          <span id="lbl-presets" style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">Пресеты:</span>
+          <button class="preset-btn" data-preset="2">2</button>
+          <button class="preset-btn" data-preset="3">3</button>
+          <button class="preset-btn active" data-preset="4">4</button>
+          <button class="preset-btn" data-preset="5">5</button>
+          <button class="preset-btn" data-preset="6">6</button>
+        </div>
+
+        <div class="card-box">
+          <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; margin-bottom: 8px; color: var(--text-muted);">
+            <span id="lbl-table-order">ПОРЯДОК ЗА СТОЛОМ</span>
+            <span id="lbl-players-count">4 из 6 игроков</span>
+          </div>
+
+          <div id="players-list-container"></div>
+
+          <!-- Add player inline -->
+          <div id="add-player-wrap" style="display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+            <input type="text" id="new-player-input" placeholder="Имя игрока..." style="flex: 1; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text-main);" maxlength="20">
+            <button type="button" id="btn-add-player" class="btn-secondary" style="font-size: 0.75rem; font-weight: 700;">+ Добавить</button>
+          </div>
+        </div>
+
+        <div id="dummy-stands-notice" class="notice-box notice-warning">
+          В игре всегда 6 подставок. Недостающие места займут виртуальные подставки со скрытыми подсказками!
+        </div>
+
+        <button type="button" id="btn-to-difficulty" class="btn-primary">
+          <span id="lbl-btn-next-diff">Выбрать сложность</span> →
+        </button>
+      </section>
+
+      <!-- SCREEN 2: Difficulty & Mode Setup -->
+      <section id="screen-difficulty" class="screen">
+        <h1 id="lbl-screen2-title" class="screen-title">Параметры и подготовка</h1>
+        <p id="lbl-screen2-subtitle" class="screen-subtitle">Выберите длину секретных слов и способ создания слов.</p>
+
+        <div class="card-box">
+          <div style="font-size: 0.75rem; font-weight: 700; margin-bottom: 8px; color: var(--text-muted);" id="lbl-word-len-header">ДЛИНА СЕКРЕТНЫХ СЛОВ:</div>
+          <div class="difficulty-options">
+            <button class="diff-btn" data-len="3"><div class="diff-num">3</div><div class="diff-label">буквы</div></button>
+            <button class="diff-btn" data-len="4"><div class="diff-num">4</div><div class="diff-label">буквы</div></button>
+            <button class="diff-btn active" data-len="5"><div class="diff-num">5</div><div class="diff-label">букв ★</div></button>
+            <button class="diff-btn" data-len="6"><div class="diff-num">6</div><div class="diff-label">букв</div></button>
+            <button class="diff-btn" data-len="7"><div class="diff-num">7</div><div class="diff-label">букв</div></button>
+          </div>
+
+          <div style="font-size: 0.75rem; font-weight: 700; margin: 12px 0 8px; color: var(--text-muted);" id="lbl-mode-header">СПОСОБ СОЗДАНИЯ СЛОВ:</div>
+
+          <div class="mode-card active" data-mode="player_crafted">
+            <input type="radio" name="word-mode" checked style="margin-top: 2px;">
+            <div>
+              <div style="font-weight: 800; font-size: 0.85rem;" id="lbl-mode-crafted-title">Игроки придумывают друг другу</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted);" id="lbl-mode-crafted-desc">По каноническим правилам. Включает быстрые подсказки из доступных букв.</div>
+            </div>
+          </div>
+
+          <div class="mode-card" data-mode="quick_auto">
+            <input type="radio" name="word-mode" style="margin-top: 2px;">
+            <div>
+              <div style="font-weight: 800; font-size: 0.85rem;" id="lbl-mode-auto-title">Быстрый старт (Сгенерировать слова)</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted);" id="lbl-mode-auto-desc">Приложение мгновенно подберет сбалансированные слова из словаря за 1 клик.</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <button type="button" id="btn-back-to-players" class="btn-secondary" style="flex: 0 0 auto;">← Назад</button>
+          <button type="button" id="btn-start-game" class="btn-primary" style="flex: 1;">
+            <span id="lbl-btn-start">Начать составление слов</span> →
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: Word Crafting -->
+      <section id="screen-crafting" class="screen">
+        <!-- Privacy Curtain -->
+        <div id="crafting-curtain" class="card-box" style="text-align: center; padding: 2rem 1rem;">
+          <div style="font-size: 2.5rem; margin-bottom: 8px;">🛡️</div>
+          <div id="crafting-pass-header" style="font-size: 0.75rem; font-weight: 800; color: var(--rose); text-transform: uppercase;">Передать устройство</div>
+          <h2 id="crafting-curtain-title" style="font-size: 1.3rem; font-weight: 800; margin: 6px 0;">Передайте телефон: Игрок 1</h2>
+          <p id="crafting-curtain-desc" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+            Вы будете составлять слово для игрока. Получатель не должен смотреть в экран!
+          </p>
+          <button type="button" id="btn-unlock-crafting" class="btn-primary" style="max-width: 320px; margin: 0 auto;">
+            👁 Я составляю, игрок не смотрит
+          </button>
+          <div style="margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1rem;">
+            <button type="button" id="btn-auto-pick-all" style="font-size: 0.75rem; color: var(--text-muted); text-decoration: underline;">
+              Сгенерировать слова автоматически для всех игроков
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Crafting Form -->
+        <div id="crafting-active-form" style="display: none;">
+          <div class="card-box" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px;">
+            <div>
+              <div id="lbl-crafting-by" style="font-size: 0.7rem; color: var(--text-muted);">Составляет: Игрок 1</div>
+              <div id="lbl-crafting-for" style="font-size: 0.85rem; font-weight: 800; color: var(--rose);">Для: Игрок 2 (5 букв)</div>
+            </div>
+            <span id="crafting-step-badge" style="font-size: 0.7rem; font-weight: 700; background: var(--bg-subtle); padding: 2px 8px; border-radius: 6px;">1 из 4</span>
+          </div>
+
+          <!-- Suggested words -->
+          <div id="crafting-suggestions-box" class="card-box" style="background: var(--amber-subtle); border-color: rgba(217,119,6,0.3);">
+            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; color: var(--amber-text); margin-bottom: 6px;">
+              <span id="lbl-suggestions">Быстрые варианты:</span>
+              <button type="button" id="btn-random-suggestion" style="text-decoration: underline; font-size: 0.7rem; color: var(--amber-text);">Случайное</button>
+            </div>
+            <div id="crafting-suggestions-list" style="display: flex; flex-wrap: wrap; gap: 4px;"></div>
+          </div>
+
+          <!-- Word Tiles Display & Input -->
+          <div class="card-box" style="text-align: center;">
+            <div id="crafting-tiles-preview" style="display: flex; justify-content: center; gap: 6px; margin: 10px 0;"></div>
+            <div style="display: flex; gap: 6px;">
+              <input type="text" id="crafting-word-input" placeholder="Или введите слово с клавиатуры..." style="flex: 1; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-weight: 800; text-transform: uppercase; font-family: var(--font-mono); background: var(--bg-subtle); color: var(--text-main);">
+              <button type="button" id="btn-clear-crafting" class="btn-secondary" style="font-size: 0.75rem;">Очистить</button>
+            </div>
+            <div id="crafting-error-msg" style="color: var(--rose); font-size: 0.75rem; margin-top: 6px; font-weight: 600; display: none;"></div>
+          </div>
+
+          <!-- Dealt Cards Hand -->
+          <div class="card-box">
+            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; margin-bottom: 8px; color: var(--text-muted);">
+              <span id="lbl-dealt-cards">ВАШИ КАРТЫ ДЛЯ СОСТАВЛЕНИЯ:</span>
+              <span id="crafting-hand-stats">5 гласных · 9 согласных</span>
+            </div>
+            <div id="crafting-hand-cards" style="display: flex; flex-wrap: wrap; gap: 4px;"></div>
+          </div>
+
+          <button type="button" id="btn-confirm-crafted-word" class="btn-primary">Утвердить слово и передать →</button>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: Scramble & Sheet Recording -->
+      <section id="screen-scramble" class="screen">
+        <div id="scramble-curtain" class="card-box" style="text-align: center; padding: 2rem 1rem;">
+          <div style="font-size: 2.5rem; margin-bottom: 8px;">🙈</div>
+          <div style="font-size: 0.75rem; font-weight: 800; color: var(--amber); text-transform: uppercase;" id="lbl-scramble-privacy">Защитная шторка</div>
+          <h2 id="scramble-curtain-title" style="font-size: 1.3rem; font-weight: 800; margin: 6px 0;">Карты для: Игрок 1</h2>
+          <p id="scramble-curtain-desc" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+            Игрок должен закрыть глаза! Телефон берет помощник.
+          </p>
+          <button type="button" id="btn-unlock-scramble" class="btn-primary" style="max-width: 320px; margin: 0 auto; background: var(--amber);">
+            👁 Посмотреть буквы (Игрок не смотрит)
+          </button>
+        </div>
+
+        <div id="scramble-active-view" style="display: none;">
+          <div class="card-box" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px;">
+            <div id="scramble-active-player-name" style="font-weight: 800; font-size: 0.9rem;">Секретные буквы для: Игрок 1</div>
+            <span style="font-size: 0.7rem; font-weight: 700; background: var(--amber-subtle); color: var(--amber-text); padding: 2px 8px; border-radius: 6px;">Игрок не смотрит!</span>
+          </div>
+
+          <div class="card-box">
+            <div style="font-size: 0.75rem; font-weight: 700; margin-bottom: 8px; color: var(--text-muted);" id="lbl-scramble-cards-heading">КАРТЫ ПЕРЕД ИГРОКОМ (СЛЕВА НАПРАВО):</div>
+            <div id="scramble-cards-row" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;"></div>
+          </div>
+
+          <div class="card-box" style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.5;">
+            <div style="font-weight: 800; color: var(--text-main); margin-bottom: 4px;" id="lbl-scramble-guide-title">Помогите игроку:</div>
+            <p id="scramble-step1">1. Игрок открывает глаза.</p>
+            <p id="scramble-step2">2. Первая буква (Карта №1) ставится на подставку — её видят ВСЕ остальные игроки!</p>
+            <p id="scramble-step3">3. Остальные карты лежат перед игроком рубашкой вверх по порядку 2..5.</p>
+          </div>
+
+          <button type="button" id="btn-next-scramble-player" class="btn-primary">Записано! Следующий игрок →</button>
+        </div>
+      </section>
+
+      <!-- SCREEN 5: Active Tabletop Play (6 Stands) -->
+      <section id="screen-table" class="screen">
+        <!-- Top HUD Banner -->
+        <div class="table-hud">
+          <div style="display: flex; gap: 6px;">
+            <div class="token-chip-pill pill-green">
+              <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--emerald);"></span>
+              <span id="hud-green-tokens">4 зел.</span>
+              <span id="hud-center-unlocked" style="display: none; background: #fff; color: var(--emerald); font-size: 0.65rem; padding: 1px 4px; border-radius: 4px;">центр!</span>
+            </div>
+            <div class="token-chip-pill pill-red">
+              <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--rose);"></span>
+              <span id="hud-red-tokens">4 красн.</span>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span id="hud-round-label" style="font-weight: 700; color: var(--text-muted);">Раунд 1</span>
+            <span style="color: var(--text-subtle);">·</span>
+            <span id="hud-clues-left" style="font-weight: 800;">Ост: 8</span>
+          </div>
+        </div>
+
+        <!-- Inline discussion timer -->
+        <div id="table-timer-bar" class="card-box" style="display: none; padding: 4px 10px; margin-bottom: 6px; justify-content: space-between; align-items: center;">
+          <div style="font-family: var(--font-mono); font-weight: 800; font-size: 0.85rem;" id="timer-display">02:00</div>
+          <div style="display: flex; gap: 8px; font-size: 0.75rem;">
+            <button type="button" id="btn-timer-toggle" style="color: var(--rose); font-weight: 700;">Старт</button>
+            <button type="button" id="btn-timer-reset" style="color: var(--text-muted);">Сброс</button>
+          </div>
+        </div>
+
+        <!-- Viewer Selection Strip: "Кто держит телефон?" -->
+        <div class="viewer-bar">
+          <div style="display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">
+            <span id="lbl-viewer-title">КТО ДЕРЖИТ ТЕЛЕФОН?</span>
+            <span id="viewer-status-hint">Своя буква скрыта</span>
+          </div>
+          <div class="viewer-scroll" id="viewer-buttons-scroll"></div>
+        </div>
+
+        <!-- 6 Stands Grid (Compact 3x2 on mobile) -->
+        <div class="stands-grid" id="stands-grid-container"></div>
+
+        <!-- Wildcard & Bonus Letters Strip -->
+        <div class="table-extras-strip">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span style="background: var(--text-main); color: var(--bg); font-weight: 900; width: 22px; height: 24px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem;">*</span>
+            <span id="lbl-wildcard-desc" style="font-weight: 700;">Джокер: любая 1 буква</span>
+          </div>
+          <div style="color: var(--purple); font-weight: 700;" id="table-bonus-summary">
+            Бонусы: 0
+          </div>
+        </div>
+
+        <!-- Anagram Assistant Collapsible -->
+        <div id="anagram-helper-box" class="card-box" style="display: none; background: var(--amber-subtle); border-color: rgba(217,119,6,0.3); padding: 8px 10px;">
+          <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 800; color: var(--amber-text); cursor: pointer;" id="anagram-header-toggle">
+            <span id="lbl-anagram-title">✨ Помощник подсказок из открытых букв</span>
+            <span id="anagram-toggle-arrow">▼</span>
+          </div>
+          <div id="anagram-suggestions-content" style="display: none; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(217,119,6,0.2); display: flex; flex-wrap: wrap; gap: 4px;"></div>
+        </div>
+
+        <!-- Bottom Sticky Action Bar in Thumb Zone -->
+        <div class="bottom-action-bar">
+          <button type="button" id="btn-open-clue-speller" class="btn-clue-spell">
+            🔥 <span id="lbl-btn-spell-clue">Дать подсказку</span>
+          </button>
+          <button type="button" id="btn-open-history" class="btn-secondary" style="font-size: 0.75rem; font-weight: 700;">
+            📜 <span id="lbl-btn-history">История</span> (<span id="clue-history-count">0</span>)
+          </button>
+          <button type="button" id="btn-open-notepad" class="btn-secondary" style="font-size: 0.75rem; font-weight: 700;">
+            📝 <span id="lbl-btn-notepad">Блокнот</span>
+          </button>
+          <button type="button" id="btn-open-finish" class="btn-secondary" style="color: var(--rose); border-color: var(--rose); font-size: 0.75rem; font-weight: 800;">
+            🏁 <span id="lbl-btn-finish">Финал</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 6: Final Unscramble Stage -->
+      <section id="screen-endgame" class="screen">
+        <h1 id="lbl-screen6-title" class="screen-title">Финальное разгадывание</h1>
+        <p id="lbl-screen6-subtitle" class="screen-subtitle">Изучите записи, сложите слова из своих карт, бонусов и джокера.</p>
+
+        <div id="endgame-bonus-strip" class="notice-box notice-info" style="display: none;"></div>
+
+        <div id="endgame-inputs-container"></div>
+
+        <button type="button" id="btn-calculate-final-score" class="btn-primary" style="margin-top: 1rem;">
+          ✨ <span id="lbl-btn-calc-score">Рассчитать итоговый счёт команды</span>
+        </button>
+      </section>
+
+      <!-- SCREEN 7: Results & Sweetness Rating -->
+      <section id="screen-results" class="screen">
+        <div class="score-banner">
+          <div id="lbl-total-score-title" style="font-size: 0.75rem; text-transform: uppercase; font-weight: 800; opacity: 0.9;">Итоговый счёт команды</div>
+          <div id="final-total-score-val" class="score-number">48</div>
+          <div id="final-tier-badge" class="tier-badge">Ммм, пальчики оближешь (Yummy)</div>
+        </div>
+
+        <div class="card-box">
+          <div id="lbl-breakdown-title" style="font-size: 0.75rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">ДЕТАЛИЗАЦИЯ ОЧКОВ:</div>
+          <div id="results-breakdown-list"></div>
+        </div>
+
+        <button type="button" id="btn-play-again" class="btn-primary" style="background: var(--text-main); color: var(--bg);">
+          🔄 <span id="lbl-btn-play-again">Сыграть ещё раз</span>
+        </button>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODALS -->
+
+  <!-- 1. Rules Modal -->
+  <div id="modal-rules" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title" id="lbl-rules-modal-title">📖 Правила Letter Jam</div>
+        <button type="button" class="icon-btn modal-close-btn">&times;</button>
+      </div>
+      <div style="display: flex; gap: 4px; padding: 6px 12px; background: var(--bg-subtle); overflow-x: auto; border-bottom: 1px solid var(--border);" id="rules-tabs-bar">
+        <button class="preset-btn active" data-tab="discussion" id="tab-btn-discussion">Обсуждение</button>
+        <button class="preset-btn" data-tab="tokens" id="tab-btn-tokens">Жетоны</button>
+        <button class="preset-btn" data-tab="nonplayers" id="tab-btn-nonplayers">Неигровые</button>
+        <button class="preset-btn" data-tab="bonus" id="tab-btn-bonus">Бонусные</button>
+        <button class="preset-btn" data-tab="scoring" id="tab-btn-scoring">Подсчёт очков</button>
+      </div>
+      <div class="modal-body" id="rules-content-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary modal-close-btn" id="lbl-rules-close">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Clue Speller Modal -->
+  <div id="modal-clue-speller" class="modal-overlay">
+    <div class="modal-dialog" style="max-width: 600px;">
+      <div class="modal-header">
+        <div class="modal-title" id="lbl-speller-title">Составление подсказки</div>
+        <button type="button" class="icon-btn modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- Cluegiver Selector -->
+        <div style="margin-bottom: 12px;">
+          <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; margin-bottom: 4px;">
+            <span id="lbl-speller-who">Кто даёт подсказку?</span>
+            <span id="speller-token-status" style="color: var(--rose);">Обязан взять красный жетон</span>
+          </div>
+          <div id="speller-givers-list" style="display: flex; flex-wrap: wrap; gap: 4px;"></div>
+        </div>
+
+        <!-- Spelled Word Preview & Numbered Chips -->
+        <div class="card-box" style="margin-bottom: 12px; padding: 8px;">
+          <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; margin-bottom: 6px;">
+            <span id="lbl-speller-word-preview">Слово: <strong id="speller-word-text" style="color: var(--rose); font-family: var(--font-mono); font-size: 1rem;"></strong></span>
+            <button type="button" id="btn-speller-clear" style="font-size: 0.7rem; color: var(--text-muted); text-decoration: underline;">Очистить</button>
+          </div>
+          <div id="speller-tokens-sequence" style="display: flex; flex-wrap: wrap; gap: 4px; min-height: 48px; padding: 4px; background: var(--bg-subtle); border-radius: 8px;"></div>
+        </div>
+
+        <!-- Letters Sources to Tap -->
+        <div style="font-size: 0.75rem; font-weight: 700; margin-bottom: 6px; color: var(--text-muted);" id="lbl-speller-tap-letters">НАЖМИТЕ НА БУКВЫ:</div>
+        <div id="speller-available-sources" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 10px;"></div>
+
+        <!-- Preview for other players -->
+        <div id="speller-players-preview" style="background: var(--bg-subtle); border-radius: 8px; padding: 6px 10px; font-size: 0.7rem;"></div>
+        <div id="speller-error-box" style="color: var(--rose); font-weight: 700; font-size: 0.75rem; margin-top: 6px; display: none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary modal-close-btn" id="lbl-speller-cancel">Отмена</button>
+        <button type="button" id="btn-speller-submit" class="btn-primary" style="flex: 1;">Раздать подсказку</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Advance Letter Modal -->
+  <div id="modal-advance" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title" id="lbl-advance-title">Смена буквы на подставке</div>
+        <button type="button" class="icon-btn modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body" id="advance-modal-body"></div>
+      <div class="modal-footer" id="advance-modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- 4. Clue History Modal -->
+  <div id="modal-history" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title" id="lbl-history-title">История подсказок</div>
+        <button type="button" class="icon-btn modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body" id="history-modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary modal-close-btn">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Digital Deduction Notepad Modal -->
+  <div id="modal-notepad" class="modal-overlay">
+    <div class="modal-dialog" style="max-width: 600px;">
+      <div class="modal-header">
+        <div class="modal-title" id="lbl-notepad-title">Личный блокнот догадок</div>
+        <button type="button" class="icon-btn modal-close-btn">&times;</button>
+      </div>
+      <div style="padding: 6px 12px; background: var(--bg-subtle); border-bottom: 1px solid var(--border); display: flex; gap: 4px; overflow-x: auto;" id="notepad-players-bar"></div>
+      <div class="modal-body">
+        <div class="card-box" style="padding: 8px;">
+          <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; margin-bottom: 4px;">
+            <span id="lbl-notepad-alpha">ВЫЧЁРКИВАНИЕ БУКВ:</span>
+            <button type="button" id="btn-reset-alpha-strikes" style="font-size: 0.7rem; color: var(--text-muted); text-decoration: underline;">Сброс</button>
+          </div>
+          <div class="alphabet-grid" id="notepad-alphabet-grid"></div>
+        </div>
+
+        <div style="font-size: 0.75rem; font-weight: 700; margin: 10px 0 6px; color: var(--text-muted);" id="lbl-notepad-cards-guesses">МОИ ДОГАДКИ ПО КАРТАМ:</div>
+        <div id="notepad-cards-guesses-list" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary modal-close-btn">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Enhancements / Settings Modal -->
+  <div id="modal-settings" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title" id="lbl-settings-title">Настройки и улучшения</div>
+        <button type="button" class="icon-btn modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 8px;">
+        <label class="card-box" style="display: flex; justify-content: space-between; align-items: center; margin: 0; cursor: pointer;">
+          <div>
+            <div style="font-weight: 800; font-size: 0.85rem;" id="lbl-set-sound">Звуковые эффекты</div>
+            <div style="font-size: 0.7rem; color: var(--text-muted);" id="lbl-set-sound-desc">Синтезатор Web Audio API для щелчков и фанфар</div>
+          </div>
+          <input type="checkbox" id="chk-sound" checked>
+        </label>
+
+        <label class="card-box" style="display: flex; justify-content: space-between; align-items: center; margin: 0; cursor: pointer;">
+          <div>
+            <div style="font-weight: 800; font-size: 0.85rem;" id="lbl-set-anagram">Помощник анаграмм</div>
+            <div style="font-size: 0.7rem; color: var(--text-muted);" id="lbl-set-anagram-desc">Предлагает слова из открытых букв за столом</div>
+          </div>
+          <input type="checkbox" id="chk-anagram" checked>
+        </label>
+
+        <label class="card-box" style="display: flex; justify-content: space-between; align-items: center; margin: 0; cursor: pointer;">
+          <div>
+            <div style="font-weight: 800; font-size: 0.85rem;" id="lbl-set-notepad">Цифровой блокнот</div>
+            <div style="font-size: 0.7rem; color: var(--text-muted);" id="lbl-set-notepad-desc">Интерактивный лист догадок с алфавитом</div>
+          </div>
+          <input type="checkbox" id="chk-notepad" checked>
+        </label>
+
+        <label class="card-box" style="display: flex; justify-content: space-between; align-items: center; margin: 0; cursor: pointer;">
+          <div>
+            <div style="font-weight: 800; font-size: 0.85rem;" id="lbl-set-timer">Таймер обсуждения</div>
+            <div style="font-size: 0.7rem; color: var(--text-muted);" id="lbl-set-timer-desc">2-минутный таймер со звуковым сигналом</div>
+          </div>
+          <input type="checkbox" id="chk-timer">
+        </label>
+
+        <label class="card-box" style="display: flex; justify-content: space-between; align-items: center; margin: 0; cursor: pointer;">
+          <div>
+            <div style="font-weight: 800; font-size: 0.85rem;" id="lbl-set-blind">Защитная шторка</div>
+            <div style="font-size: 0.7rem; color: var(--text-muted);" id="lbl-set-blind-desc">Предупреждение перед показом стола игроку</div>
+          </div>
+          <input type="checkbox" id="chk-blind" checked>
+        </label>
+
+        <!-- JSON backup without window.alert/prompt -->
+        <div class="card-box" style="margin-top: 8px;">
+          <div style="font-size: 0.75rem; font-weight: 800; margin-bottom: 6px;" id="lbl-backup-title">РЕЗЕРВНАЯ КОПИЯ (JSON):</div>
+          <button type="button" id="btn-export-json" class="btn-secondary" style="width: 100%; font-size: 0.75rem; margin-bottom: 8px;">
+            📋 Скопировать JSON партии
+          </button>
+          <div style="display: flex; gap: 6px;">
+            <input type="text" id="import-json-input" placeholder="Вставьте JSON для загрузки..." style="flex: 1; padding: 6px 10px; font-size: 0.75rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text-main);">
+            <button type="button" id="btn-import-json" class="btn-secondary" style="font-size: 0.75rem; font-weight: 700; white-space: nowrap;">Загрузить</button>
+          </div>
+          <div id="import-json-error" style="color: var(--rose); font-size: 0.7rem; margin-top: 4px; display: none;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary modal-close-btn">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Reliable In-App Confirmation Modal -->
+  <div id="modal-confirm" class="modal-overlay">
+    <div class="modal-dialog" style="max-width: 400px; text-align: center;">
+      <div class="modal-body" style="padding: 1.5rem 1rem;">
+        <div style="font-size: 2.2rem; margin-bottom: 6px;" id="confirm-modal-icon">⚠️</div>
+        <h3 id="confirm-modal-title" style="font-size: 1.1rem; font-weight: 800; margin-bottom: 6px;">Сбросить партию?</h3>
+        <p id="confirm-modal-message" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+          Текущий прогресс будет очищен, и вы начнете новую партию с экрана настройки игроков.
+        </p>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" id="btn-confirm-cancel" class="btn-secondary" style="flex: 1;">Отмена</button>
+          <button type="button" id="btn-confirm-proceed" class="btn-primary" style="flex: 1; background: var(--rose);">Сбросить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Blind Mode Protection Shield Modal -->
+  <div id="modal-blind-shield" class="modal-overlay">
+    <div class="modal-dialog" style="max-width: 420px; text-align: center;">
+      <div class="modal-body" style="padding: 2rem 1.25rem;">
+        <div style="font-size: 2.8rem; margin-bottom: 8px;">🛡️</div>
+        <div style="font-size: 0.75rem; font-weight: 800; color: var(--rose); text-transform: uppercase;">Защитная шторка</div>
+        <h3 id="blind-shield-title" style="font-size: 1.25rem; font-weight: 800; margin: 6px 0;">Передайте телефон: Игрок</h3>
+        <p id="blind-shield-desc" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+          Игрок не должен(на) видеть чужие буквы при передаче устройства.
+        </p>
+        <button type="button" id="btn-blind-shield-confirm" class="btn-primary" style="margin: 0 auto; max-width: 300px;">
+          👁 Я держу телефон, готов(а)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vanilla Scripts -->
+  <script src="words.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
